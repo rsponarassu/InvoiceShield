@@ -1,0 +1,74 @@
+### InvoiceShield REST API Examples (use with VS Code REST Client or curl)
+@baseUrl = http://127.0.0.1:8000
+
+### 1. Health & Public Config
+GET {{baseUrl}}/health
+
+###
+GET {{baseUrl}}/config/public
+
+### 2. Reset & Seed Demo State
+POST {{baseUrl}}/demo/reset
+
+###
+POST {{baseUrl}}/demo/seed
+
+### 3. Dev Login (Supplier, Lender A, Lender B, Auditor)
+# @name supplierLogin
+POST {{baseUrl}}/auth/dev-login
+Content-Type: application/json
+
+{
+  "role": "supplier",
+  "account_id": "default"
+}
+
+###
+# @name lenderALogin
+POST {{baseUrl}}/auth/dev-login
+Content-Type: application/json
+
+{
+  "role": "lender",
+  "account_id": "lender-a"
+}
+
+###
+# @name lenderBLogin
+POST {{baseUrl}}/auth/dev-login
+Content-Type: application/json
+
+{
+  "role": "lender",
+  "account_id": "lender-b"
+}
+
+###
+# @name auditorLogin
+POST {{baseUrl}}/auth/dev-login
+Content-Type: application/json
+
+{
+  "role": "auditor",
+  "account_id": "default"
+}
+
+### 4. List Invoices & Check Lien Registry
+GET {{baseUrl}}/invoices
+Authorization: Bearer {{supplierLogin.response.body.access_token}}
+
+###
+GET {{baseUrl}}/registry/check?commitment=0000000000000000000000000000000000000000000000000000000000000000
+Authorization: Bearer {{lenderALogin.response.body.access_token}}
+
+### 5. Audit Anchor, Chain Status & Fraud Lab
+POST {{baseUrl}}/audit/anchor
+Authorization: Bearer {{auditorLogin.response.body.access_token}}
+
+###
+GET {{baseUrl}}/audit/chain-status
+Authorization: Bearer {{auditorLogin.response.body.access_token}}
+
+###
+POST {{baseUrl}}/fraudlab/run
+Authorization: Bearer {{auditorLogin.response.body.access_token}}

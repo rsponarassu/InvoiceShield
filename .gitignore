@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.env
+*.db
+*.db-wal
+*.db-shm
+storage/
+samples/generated/
+node_modules/
+contracts/artifacts/
+contracts/cache/
+.coverage
+htmlcov/

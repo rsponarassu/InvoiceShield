@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>InvoiceShield Buyer Confirmation</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.5rem; background: #f9fafb; }
+    .meta { margin: 1rem 0; font-size: 0.95rem; line-height: 1.6; }
+    button { padding: 0.6rem 1.2rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; margin-right: 0.5rem; }
+    .accept { background: #15803d; color: #fff; }
+    .dispute { background: #b91c1c; color: #fff; }
+    textarea { width: 100%; margin: 0.75rem 0; padding: 0.5rem; border-radius: 4px; border: 1px solid #d1d5db; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>InvoiceShield — Buyer Confirmation</h2>
+    <div class="meta">
+      <div><strong>Invoice No:</strong> {{ invoice_number }}</div>
+      <div><strong>Supplier:</strong> {{ supplier_name }} ({{ supplier_tax_id }})</div>
+      <div><strong>Buyer:</strong> {{ buyer_name }} ({{ buyer_tax_id }})</div>
+      <div><strong>Amount:</strong> {{ currency }} {{ "%.2f"|format(total) }}</div>
+      <div><strong>Due Date:</strong> {{ due_date }}</div>
+      <div><strong>Current Status:</strong> {{ status }}</div>
+      <div><strong>Confirmation Decision:</strong> {{ decision }}</div>
+    </div>
+
+    {% if decision == "pending" %}
+    <form method="post" action="/confirm/{{ token }}">
+      <label for="comment">Optional comment:</label>
+      <textarea id="comment" name="comment" rows="2" placeholder="Add verification note or dispute reason"></textarea>
+      <div>
+        <button class="accept" type="submit" name="decision" value="accepted">Confirm &amp; Accept Invoice</button>
+        <button class="dispute" type="submit" name="decision" value="disputed">Dispute Invoice</button>
+      </div>
+    </form>
+    {% else %}
+    <p><strong>Recorded Decision:</strong> {{ decision }}{% if comment %} — {{ comment }}{% endif %}</p>
+    {% endif %}
+  </div>
+</body>
+</html>
