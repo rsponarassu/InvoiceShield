@@ -9,9 +9,3 @@ services:
         value: development
       - key: INVOICESHIELD_LEDGER_BACKEND
         value: local
-      - key: INVOICESHIELD_WRAPPING_KEY_BASE64
-        generateValue: true
-      - key: INVOICESHIELD_FINGERPRINT_PEPPER
-        generateValue: true
-      - key: INVOICESHIELD_CONFIRMATION_SIGNING_SECRET
-        generateValue: true
