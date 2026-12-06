@@ -1,72 +1,60 @@
-# InvoiceShield Hybrid Architecture
+# InvoiceShield architecture
 
-InvoiceShield combines **deterministic underwriting & verification**, **privacy-preserving cross-lender lien locking**, **AES-256-GCM off-chain encrypted storage**, and a **tamper-evident Merkle-anchored audit trail**.
-
-## System Architecture
+InvoiceShield is an offline-first local prototype. The React application calls a FastAPI service; business decisions are made by deterministic Python engines, and persistent application records are stored in local SQLite. Uploaded PDFs are encrypted at rest in the local storage directory. No hosted API or paid model is required at runtime.
 
 ```mermaid
-flowchart TD
-    UI["Role Portals (/ui: SME, Lender, Auditor, Admin) & REST API"] --> Auth["JWT RBAC, Signed Tokens & Rate Limiter"]
-    UI --> AI["AI / ML Modules (Untrusted / Advisory Only)"]
-    UI --> Core["Deterministic Engines"]
+flowchart LR
+  subgraph Client[Local browser]
+    UI[React 18 + Vite\nSupplier · Buyer · Lender · Auditor · Fraud Lab]
+  end
 
-    subgraph AI["AI & ML Components (Bounded / Advisory)"]
-        Ext["TextLayerExtractor (Default) / PaddleOCR / LLMExtractor"]
-        Anom["IsolationForest Anomaly + XGBoost & SHAP (Advisory PD)"]
-        Exp["Template + Guarded LLM Narrative"]
-        Copilot["AI Shield Copilot (/ai/assist)"]
-    end
+  subgraph API[FastAPI application]
+    Routes[REST API\nInvoices · Confirmations · Finance · Audit · Fraud Lab · Demo]
+    Extract[Text-layer extraction]
+    Verify[Deterministic verification\nPO/receipt · arithmetic · GSTIN format · PDF metadata]
+    Fingerprint[HMAC fingerprint + duplicate gates]
+    Risk[Deterministic risk score + illustrative offer]
+    Audit[Hash chain + Merkle batching/proofs]
+    Seed[Demo seed/reset\nregistered synthetic fixture only]
+  end
 
-    subgraph Core["Deterministic Decision & Security Core"]
-        Crypto["AES-256-GCM Envelope Encryption + dhash"]
-        Verify["3-Way Match, Math, GSTIN + IRN (Simulated), PDF Forensics, Dates"]
-        Dedup["HMAC-SHA256 Fingerprint + TF-IDF + Levenshtein"]
-        Risk["Hard-Rule + 0-100 Scorecard Engine"]
-        Audit["Hash-Chained AuditEvents + Merkle Tree"]
-    end
+  subgraph LocalData[Local persistent state]
+    DB[(SQLite\nInvoices · results · liens · audit · offers)]
+    Files[(AES-256-GCM encrypted PDFs)]
+    Ledger[LocalLedger\nSQLite lien state + local anchor records]
+  end
 
-    Crypto --> OffChain["Encrypted Object Store (Local ./storage/*.enc or MinIO/S3)"]
-    Core --> DB["SQLite (WAL) / PostgreSQL + pgvector"]
-    Dedup --> Ledger["LedgerBackend Interface"]
-    Audit --> Ledger
+  subgraph Optional[Optional local development only]
+    Hardhat[Hardhat contracts\nLienRegistry + AuditAnchor]
+  end
 
-    subgraph Ledger["Pluggable Ledger Backends"]
-        Local["LocalLedgerBackend (SQL Atomic UNIQUE)"]
-        EVM["EvmLedgerBackend (LienRegistry.sol & AuditAnchor.sol)"]
-    end
+  subgraph Demo[Reproducible M8 demo]
+    Script[make demo / TestClient]
+    Temp[(Temporary SQLite + encrypted storage)]
+  end
+
+  UI -->|relative /api requests| Routes
+  Routes --> Extract --> Verify
+  Verify --> Fingerprint
+  Verify --> Risk
+  Routes --> Audit
+  Routes --> Seed
+  Routes --> DB
+  Routes --> Files
+  Fingerprint --> DB
+  Risk --> DB
+  Audit --> DB
+  Audit --> Ledger
+  Routes --> Ledger
+  Ledger -. configured local node .-> Hardhat
+  Script -->|same REST endpoints| Routes
+  Script --> Temp
 ```
 
-## Cross-Lender Double-Financing Prevention & Audit Sequence
+## Decision and data boundaries
 
-```mermaid
-sequenceDiagram
-    participant Sup as Supplier
-    participant API as InvoiceShield API
-    participant Buy as Buyer
-    participant LA as Lender A
-    participant LB as Lender B
-    participant Led as LedgerBackend (Local or EVM)
+Invoice extraction reads the PDF text layer. Verification, fingerprinting, risk scores, tiering, and financing eligibility use deterministic rules. Buyer history and score-model inputs are synthetic. The Fraud Lab generates attack PDFs in temporary storage, evaluates them with existing deterministic rules, persists only the result JSON, and deletes those generated PDFs after each run.
 
-    Sup->>API: POST /invoices (invoice + PO + delivery receipt)
-    API->>API: Envelope-encrypt PDFs off-chain, extract, 3-way verify, HMAC fingerprint
-    API->>Led: checkLien(commitment)
-    Led-->>API: state = NONE
-    API-->>Sup: 201 Created (VERIFIED)
+The default ledger is SQLite `LocalLedger`. Optional Hardhat contracts are a local development path; they store opaque commitments and roots, not invoices or PDF content. Local Merkle anchors are synthetic local records and are not public-chain proofs. The M8 automated demo forces LocalLedger and uses temporary files/database so it cannot touch the developer's normal app records.
 
-    Sup->>API: POST /invoices/{id}/confirmation-link
-    Buy->>API: POST /confirm/{token} (accepted)
-    LA->>API: GET /invoices/{id}/offer
-    API-->>LA: Trust Score, Tier, Reason Codes (simulated buyer history)
-
-    LA->>API: POST /invoices/{id}/finance
-    API->>Led: finance(commitment, hash(lenderA))
-    Led-->>API: 200 FINANCED (atomic lock)
-    API-->>LA: 200 FINANCED
-
-    LB->>API: POST /invoices/{id}/finance (or Sup2 resubmits same invoice)
-    API->>Led: finance(commitment, hash(lenderB))
-    Led-->>API: Revert / AlreadyFinancedError
-    API-->>LB: 409 ALREADY_FINANCED (lender_ref NOT revealed)
-
-    API->>Led: anchorRoot(batchId, merkleRoot)
-```
+The prototype has no authentication or production access controls. All test/demo identities and company names are fictional. Do not upload real personal or company data or expose the app as a production financing service. See [`ASSUMPTIONS.md`](ASSUMPTIONS.md) and the repository README for limitations and operating steps.

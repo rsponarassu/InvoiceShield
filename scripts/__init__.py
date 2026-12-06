@@ -1,1 +1,0 @@
-"""InvoiceShield CLI scripts."""

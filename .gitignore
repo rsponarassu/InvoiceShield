@@ -1,17 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
 .venv/
 __pycache__/
 *.py[cod]
-*$py.class
 .pytest_cache/
 .ruff_cache/
-.env
-*.db
-*.db-wal
-*.db-shm
-storage/
-samples/generated/
+*.egg-info/
+
+# Node
 node_modules/
-contracts/artifacts/
-contracts/cache/
-.coverage
-htmlcov/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Local database and uploaded documents
+*.db
+*.sqlite
+*.sqlite3
+storage/
+data/
+
+# Generated synthetic samples (regenerate with make samples)
+samples/generated/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

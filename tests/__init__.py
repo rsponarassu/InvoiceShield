@@ -1,1 +1,0 @@
-"""InvoiceShield test suite."""

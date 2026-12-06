@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoiceshield-backend"
+version = "0.2.0"
+description = "Offline-first InvoiceShield prototype API"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=43,<50",
+  "fastapi>=0.115,<1",
+  "Pillow>=10,<12",
+  "pdfplumber>=0.11,<1",
+  "PyMuPDF>=1.24,<2",
+  "pydantic>=2.8,<3",
+  "pydantic-settings>=2.5,<3",
+  "python-multipart>=0.0.12,<1",
+  "pytesseract>=0.3.13,<1",
+  "reportlab>=4.2,<5",
+  "scikit-learn>=1.5,<2",
+  "sqlalchemy>=2.0,<3",
+  "uvicorn>=0.30,<1",
+  "web3>=7,<8",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.27,<1",
+  "pytest>=8,<9",
+  "ruff>=0.8,<1",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
