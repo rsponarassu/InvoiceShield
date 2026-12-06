@@ -1,8 +1,8 @@
 # Stage 1: Build React + Vite frontend
-FROM node:20-alpine AS frontend-builder
+FROM node:22-alpine AS frontend-builder
 WORKDIR /build/frontend
-COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
-RUN corepack enable && corepack pnpm install --frozen-lockfile --pm-on-fail=ignore
+COPY frontend/package.json ./
+RUN npm install --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
@@ -28,7 +28,9 @@ COPY contracts/ ./contracts/
 COPY scripts/docker-entrypoint.sh ./scripts/docker-entrypoint.sh
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
-RUN chmod +x /app/scripts/docker-entrypoint.sh && mkdir -p /app/data/storage/encrypted
+RUN sed -i 's/\r$//' /app/scripts/docker-entrypoint.sh \
+    && chmod +x /app/scripts/docker-entrypoint.sh \
+    && mkdir -p /app/data/storage/encrypted
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
